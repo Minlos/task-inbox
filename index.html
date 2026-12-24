@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task Inbox</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="rail">
+    <a class="brand" href="/">Task Inbox<span>.</span></a>
+    <nav aria-label="Task views">
+      <button data-view="all" aria-current="page"><span class="view-label">All open</span> <span class="count"></span></button>
+      <button data-view="priority">Priorities <span></span></button>
+      <button data-view="inbox">Inbox <span></span></button>
+      <button data-view="today">Today <span></span></button>
+      <button data-view="waiting">Waiting <span></span></button>
+      <button data-view="review">Review <span></span></button>
+      <button data-view="done">Done <span></span></button>
+    </nav>
+    <div class="rail-tools">
+      <button type="button" id="jira">Import Jira CSV</button>
+      <button type="button" id="assistant">Capture with Codex</button>
+    </div>
+  </aside>
+  <main>
+    <header><p id="date"></p><h1 id="heading">All open</h1></header>
+    <nav class="contexts" aria-label="Task contexts">
+      <button data-area="" aria-pressed="true">All contexts</button>
+      <button data-area="work" aria-pressed="false">Work</button>
+      <button data-area="personal" aria-pressed="false">Personal</button>
+      <button data-area="jira" aria-pressed="false">Jira</button>
+      <button data-area="chat" aria-pressed="false">Codex Chats</button>
+    </nav>
+    <form id="quick" aria-label="Quick add task">
+      <input name="title" placeholder="What needs doing?" maxlength="400" aria-label="Task title" required>
+      <button class="primary" type="submit">Add task</button>
+    </form>
+    <div class="toolbar">
+      <button id="slack" type="button">+ Slack message</button>
+      <button id="chat" type="button">+ Codex chat</button>
+      <label class="search"><span class="sr-only">Search tasks</span><input id="search" type="search" placeholder="Search tasks"></label>
+      <select id="source" aria-label="Filter by source">
+        <option value="">All sources</option><option value="personal">Manual</option>
+        <option value="docs">Google Docs</option><option value="chat">Codex Chat</option><option value="slack">Slack</option><option value="jira">Jira</option>
+      </select>
+    </div>
+    <p id="notice" role="status" hidden></p>
+    <ul class="tasks" id="tasks" aria-label="Tasks"></ul>
+    <div class="empty" id="empty" hidden><h2></h2><p></p></div>
+  </main>
+  <dialog id="edit">
+    <form id="edit-form">
+      <h2 id="edit-heading">Edit task</h2>
+      <label>Task<input name="title" maxlength="400" required></label>
+      <label>Source link<input name="url" type="url" placeholder="https://… or codex://threads/…"></label>
+      <div class="pair">
+        <label>Due date<input name="due" type="date"></label>
+        <label>Status<select name="state"><option value="inbox">Inbox</option><option value="today">Today</option><option value="waiting">Waiting</option><option value="review">Review</option><option value="done">Done</option></select></label>
+      </div>
+      <label>Context<select name="area"><option value="work">Work</option><option value="personal">Personal</option><option value="jira">Jira</option><option value="chat">Codex Chats</option></select></label>
+      <label>Priority rank<input name="priority" type="number" min="1" step="1" placeholder="Unranked" aria-describedby="rank-help"></label>
+      <p class="field-help" id="rank-help">1 is highest. Leave blank for an unranked task.</p>
+      <label>Notes<textarea name="notes" rows="3"></textarea></label>
+      <p class="error" role="alert" hidden></p>
+      <div class="actions"><button class="danger" id="delete" type="button">Delete</button><button type="button" data-close>Cancel</button><button class="primary" type="submit">Save task</button></div>
+    </form>
+  </dialog>
+  <dialog id="import">
+    <form id="import-form">
+      <h2>Import Jira issues</h2>
+      <p>In Jira, filter to your assigned issues and export a CSV with Issue key, Summary, and Status. Re-import to refresh existing issues by key.</p>
+      <label>Jira site URL<input name="base" type="url" placeholder="https://company.atlassian.net" required></label>
+      <label>Jira export<input name="file" type="file" accept=".csv,text/csv" required></label>
+      <p class="error" role="alert" hidden></p>
+      <div class="actions"><button type="button" data-close>Cancel</button><button class="primary" type="submit">Import issues</button></div>
+    </form>
+  </dialog>
+  <dialog id="capture">
+    <h2>Capture with Codex</h2>
+    <p>Paste this prompt into a Codex chat with Slack access. Suggested tasks will appear in Review.</p>
+    <textarea id="prompt" aria-label="Codex prompt" rows="7" readonly></textarea>
+    <div class="actions"><button type="button" data-close>Close</button><button class="primary" id="copy" type="button">Copy prompt</button></div>
+  </dialog>
+</body>
+</html>
