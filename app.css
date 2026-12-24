@@ -64,3 +64,9 @@ dialog label { display:grid; gap:5px; margin:11px 0; font-size:13px; font-weight
 .order button { padding:3px 8px; }
 .order button:disabled { cursor:default; opacity:.35; }
 .field-help { font-size:12px; }
+nav a,.rail-tools a { display:block; padding:8px 13px; border:1px solid transparent; border-radius:6px; color:inherit; font-weight:600; text-decoration:none; }
+.rail-tools a { color:var(--muted); font-size:13px; }
+nav a[aria-current],nav a:hover,.rail-tools a:hover { background:var(--accent-paper); border-color:#d1dec9; color:var(--accent); }
+.library-toolbar { display:flex; flex-wrap:wrap; align-items:start; justify-content:space-between; gap:0 12px; margin-bottom:13px; }
+.library-row { grid-template-columns:minmax(0,1fr) auto; }
+.library-row > button { font-size:12px; }

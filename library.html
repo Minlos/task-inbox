@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Library · Task Inbox</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/ui.js" defer></script>
+  <script src="/library.js" defer></script>
+</head>
+<body>
+  <aside class="rail">
+    <a class="brand" href="/">Task Inbox<span>.</span></a>
+    <nav aria-label="App sections">
+      <a href="/">Tasks</a>
+      <a href="/library" aria-current="page">Library</a>
+    </nav>
+  </aside>
+  <main>
+    <header><h1>Library</h1></header>
+    <div class="library-toolbar">
+      <nav class="contexts" aria-label="Content status">
+        <button data-state="want" aria-pressed="true">Want to consume <span></span></button>
+        <button data-state="consumed" aria-pressed="false">Consumed <span></span></button>
+      </nav>
+      <button class="primary" id="add" type="button">Add content</button>
+    </div>
+    <p id="notice" role="status" hidden></p>
+    <ul class="tasks" id="items" aria-label="Saved content" hidden></ul>
+    <p class="empty" id="empty" hidden></p>
+  </main>
+  <dialog id="edit">
+    <form id="content-form">
+      <h2 id="edit-heading">Add content</h2>
+      <label>Title<input name="title" maxlength="400" required></label>
+      <label>Link<input name="url" type="url" placeholder="https://…"></label>
+      <div class="pair">
+        <label>Type<select name="kind"><option value="article">Article</option><option value="book">Book</option><option value="video">Video</option><option value="podcast">Podcast</option><option value="course">Course</option><option value="other">Other</option></select></label>
+        <label>Status<select name="state"><option value="want">Want to consume</option><option value="consumed">Consumed</option></select></label>
+      </div>
+      <label>Notes<textarea name="notes" rows="8"></textarea></label>
+      <p class="error" role="alert" hidden></p>
+      <div class="actions"><button class="danger" id="delete" type="button">Delete</button><button type="button" id="cancel">Cancel</button><button type="submit" class="primary">Save</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

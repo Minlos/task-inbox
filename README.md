@@ -23,6 +23,10 @@ python3 inbox.py serve
 
 These features work without AI. **Capture with Codex** is optional and saves suggested tasks to **Review** when used with Codex.
 
+## Save content
+
+Open **Library** to save books, articles, videos, podcasts, and courses. Use **Want to consume** for your backlog and **Consumed** for what you finished. A Library entry can have a link and notes.
+
 ## Data and distribution
 
 Task Inbox listens only on this computer. It stores tasks and private source links in `data/inbox.sqlite3`. To distribute it, share the files tracked by Git or use `git archive` to make a source ZIP. Each recipient starts with an empty task list. Keep the `data/` folder private.

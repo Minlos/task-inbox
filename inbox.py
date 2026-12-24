@@ -22,6 +22,9 @@ AREAS = ('work', 'personal', 'jira', 'chat')
 SOURCE_AREA = {'personal': 'personal', 'slack': 'work', 'jira': 'jira', 'docs': 'personal', 'chat': 'chat'}
 ISSUE = re.compile(r'[A-Z][A-Z0-9_]*-\d+')
 CODEX_THREAD_LINK = re.compile(r'codex://threads/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', re.IGNORECASE)
+CONTENT_KINDS = ('article', 'book', 'video', 'podcast', 'course', 'other')
+CONTENT_STATES = ('want', 'consumed')
+CONTENT_FIELDS = ('title', 'url', 'kind', 'state', 'notes')
 
 
 @contextmanager
@@ -46,7 +49,17 @@ def database():
             if 'priority' not in columns:
                 db.execute('ALTER TABLE tasks ADD COLUMN priority INTEGER')
             db.commit()
+        db.execute('''CREATE TABLE IF NOT EXISTS content (
+            id INTEGER PRIMARY KEY, title TEXT NOT NULL, url TEXT NOT NULL,
+            kind TEXT NOT NULL, state TEXT NOT NULL, notes TEXT NOT NULL, consumed_at TEXT
+        )''')
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS content_links ON content(url) WHERE url <> ''")
         yield db
+
+
+def valid_web_link(url):
+    parsed = urlsplit(url)
+    return parsed.scheme == 'https' and parsed.hostname and parsed.username is None and not any(c.isspace() for c in url)
 
 
 def clean_task(data):
@@ -64,10 +77,8 @@ def clean_task(data):
         raise ValueError('Choose a valid context.')
     if source == 'slack' and not url:
         raise ValueError('Paste a Slack message link so you can return to the conversation.')
-    if url and not CODEX_THREAD_LINK.fullmatch(url):
-        parsed = urlsplit(url)
-        if parsed.scheme != 'https' or not parsed.hostname or parsed.username or any(c.isspace() for c in url):
-            raise ValueError('Use an HTTPS link or a Codex thread link.')
+    if url and not CODEX_THREAD_LINK.fullmatch(url) and not valid_web_link(url):
+        raise ValueError('Use an HTTPS link or a Codex thread link.')
     if due:
         try:
             if date.fromisoformat(due).isoformat() != due:
@@ -133,6 +144,43 @@ def import_jira(db, raw, base):
     return len(rows)
 
 
+def clean_content(data):
+    if any(not isinstance(data.get(field, ''), str) for field in CONTENT_FIELDS):
+        raise ValueError('Content fields must be text.')
+    title, url, kind, state, notes = (data.get(field, '').strip() for field in CONTENT_FIELDS)
+    if not title or len(title) > 400:
+        raise ValueError('Enter a title of 1–400 characters.')
+    if url and not valid_web_link(url):
+        raise ValueError('Use an HTTPS content link.')
+    if kind not in CONTENT_KINDS or state not in CONTENT_STATES:
+        raise ValueError('Choose a valid type and status.')
+    return title, url, kind, state, notes
+
+
+def save_content(db, data, item_id=None):
+    db.execute('BEGIN IMMEDIATE')
+    if item_id is None:
+        item = clean_content(data)
+        if item[1] and db.execute('SELECT id FROM content WHERE url=?', (item[1],)).fetchone():
+            raise ValueError('That link is already in your Library.')
+        return db.execute('''INSERT INTO content (title,url,kind,state,notes,consumed_at)
+            VALUES (?,?,?,?,?,CASE WHEN ?='consumed' THEN CURRENT_TIMESTAMP END)''',
+            (*item, item[3])).lastrowid
+    old = db.execute('SELECT * FROM content WHERE id=?', (item_id,)).fetchone()
+    if old is None:
+        raise ValueError('This item no longer exists.')
+    if data.get('delete') is True:
+        db.execute('DELETE FROM content WHERE id=?', (item_id,))
+        return item_id
+    title, url, kind, state, notes = clean_content({**dict(old), **data})
+    if url and db.execute('SELECT id FROM content WHERE url=? AND id<>?', (url, item_id)).fetchone():
+        raise ValueError('That link is already in your Library.')
+    db.execute('''UPDATE content SET title=?,url=?,kind=?,state=?,notes=?,
+        consumed_at=CASE WHEN ?='consumed' THEN COALESCE(consumed_at,CURRENT_TIMESTAMP) END WHERE id=?''',
+        (title, url, kind, state, notes, state, item_id))
+    return item_id
+
+
 class Handler(BaseHTTPRequestHandler):
     def respond(self, code, body, content_type='application/json; charset=utf-8'):
         payload = json.dumps(body).encode() if content_type.startswith('application/json') else body
@@ -149,7 +197,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get('Host') != f'127.0.0.1:{self.server.server_port}':
             return self.respond(403, {'error': 'Use the local inbox address.'})
         path = urlsplit(self.path).path
-        files = {'/': ('index.html', 'text/html'), '/app.css': ('app.css', 'text/css'), '/app.js': ('app.js', 'text/javascript')}
+        files = {
+            '/': ('index.html', 'text/html'), '/library': ('library.html', 'text/html'),
+            '/app.css': ('app.css', 'text/css'), '/app.js': ('app.js', 'text/javascript'),
+            '/ui.js': ('ui.js', 'text/javascript'), '/library.js': ('library.js', 'text/javascript'),
+        }
         if path in files:
             filename, kind = files[path]
             return self.respond(200, (ROOT / filename).read_bytes(), f'{kind}; charset=utf-8')
@@ -158,6 +210,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == '/api/tasks':
             with database() as db:
                 rows = db.execute('SELECT * FROM tasks ORDER BY id DESC')
+                return self.respond(200, [dict(row) for row in rows])
+        if self.path == '/api/content':
+            with database() as db:
+                rows = db.execute('SELECT * FROM content ORDER BY consumed_at DESC, id DESC')
                 return self.respond(200, [dict(row) for row in rows])
         self.respond(404, {'error': 'Page not found.'})
 
@@ -181,6 +237,11 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(400, {'error': str(error)})
 
     def mutate(self, db, data):
+        if self.path == '/api/content':
+            return {'id': save_content(db, data)}
+        content_path = re.fullmatch(r'/api/content/(\d+)', self.path)
+        if content_path:
+            return {'id': save_content(db, data, int(content_path.group(1)))}
         if self.path == '/api/tasks':
             db.execute('BEGIN IMMEDIATE')
             task_id = add_task(db, data)
