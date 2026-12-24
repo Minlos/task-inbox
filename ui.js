@@ -35,3 +35,14 @@ async function run(action, target, trigger) {
   try { await action(); } catch (error) { notice(error.message, target); }
   finally { if (trigger) trigger.disabled = false; }
 }
+
+for (const toggle of document.querySelectorAll('[data-expand-notes]')) {
+  const dialog = toggle.closest('dialog');
+  const setExpanded = expanded => {
+    dialog.classList.toggle('notes-expanded', expanded);
+    toggle.setAttribute('aria-expanded', String(expanded));
+    toggle.textContent = expanded ? 'Collapse notes' : 'Expand notes';
+  };
+  toggle.addEventListener('click', () => setExpanded(!dialog.classList.contains('notes-expanded')));
+  dialog.addEventListener('close', () => setExpanded(false));
+}

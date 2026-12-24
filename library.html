@@ -39,7 +39,13 @@
         <label>Type<select name="kind"><option value="article">Article</option><option value="book">Book</option><option value="video">Video</option><option value="podcast">Podcast</option><option value="course">Course</option><option value="other">Other</option></select></label>
         <label>Status<select name="state"><option value="want">Want to consume</option><option value="later">Saved for later</option><option value="consumed">Consumed</option></select></label>
       </div>
-      <label>Notes<textarea name="notes" rows="8"></textarea></label>
+      <div class="notes-editor">
+        <div class="notes-heading">
+          <label for="content-notes">Notes</label>
+          <button type="button" data-expand-notes aria-controls="content-notes" aria-expanded="false">Expand notes</button>
+        </div>
+        <textarea id="content-notes" name="notes" rows="8"></textarea>
+      </div>
       <p class="error" role="alert" hidden></p>
       <div class="actions"><button class="danger" id="delete" type="button">Delete</button><button type="button" id="cancel">Cancel</button><button type="submit" class="primary">Save</button></div>
     </form>

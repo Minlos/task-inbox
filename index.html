@@ -75,7 +75,13 @@
       </div>
       <label>Context<select name="area"><option value="work">Work</option><option value="personal">Personal</option><option value="jira">Jira</option><option value="chat">Codex Chats</option></select></label>
       <label id="edit-today-group" hidden>Today list<select name="today_group"><option value="work">Work</option><option value="personal">Personal</option></select></label>
-      <label>Notes<textarea name="notes" rows="3"></textarea></label>
+      <div class="notes-editor">
+        <div class="notes-heading">
+          <label for="task-notes">Notes</label>
+          <button type="button" data-expand-notes aria-controls="task-notes" aria-expanded="false">Expand notes</button>
+        </div>
+        <textarea id="task-notes" name="notes" rows="5"></textarea>
+      </div>
       <p class="error" role="alert" hidden></p>
       <div class="actions"><button class="danger" id="delete" type="button">Delete</button><button type="button" data-close>Cancel</button><button class="primary" type="submit">Save task</button></div>
     </form>

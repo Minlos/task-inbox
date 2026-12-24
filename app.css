@@ -48,6 +48,13 @@ h2 { margin:0 0 12px; font-size:27px; letter-spacing:-.035em; }
 dialog { width:min(500px,calc(100% - 32px)); padding:25px; border:1px solid var(--line); border-radius:12px; background:var(--paper); color:var(--ink); box-shadow:0 20px 70px #21281938; }
 dialog::backdrop { background:#22291f69; }
 dialog label { display:grid; gap:5px; margin:11px 0; font-size:13px; font-weight:600; }
+.notes-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:10px 0 5px; }
+.notes-heading label { margin:0; }
+.notes-heading button { padding:4px 8px; font-size:12px; }
+.notes-editor textarea { display:block; width:100%; min-height:100px; resize:vertical; line-height:1.55; }
+dialog.notes-expanded { width:min(940px,calc(100% - 24px)); }
+.notes-expanded .notes-editor textarea { min-height:clamp(240px,58vh,650px); }
+.notes-expanded .actions { position:sticky; bottom:0; background:var(--paper); padding-block:8px; }
 .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
 .danger { margin-right:auto; }
