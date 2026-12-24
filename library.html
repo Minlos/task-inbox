@@ -21,6 +21,7 @@
     <div class="library-toolbar">
       <nav class="contexts" aria-label="Content status">
         <button data-state="want" aria-pressed="true">Want to consume <span></span></button>
+        <button data-state="later" aria-pressed="false">Saved for later <span></span></button>
         <button data-state="consumed" aria-pressed="false">Consumed <span></span></button>
       </nav>
       <button class="primary" id="add" type="button">Add content</button>
@@ -36,7 +37,7 @@
       <label>Link<input name="url" type="url" placeholder="https://…"></label>
       <div class="pair">
         <label>Type<select name="kind"><option value="article">Article</option><option value="book">Book</option><option value="video">Video</option><option value="podcast">Podcast</option><option value="course">Course</option><option value="other">Other</option></select></label>
-        <label>Status<select name="state"><option value="want">Want to consume</option><option value="consumed">Consumed</option></select></label>
+        <label>Status<select name="state"><option value="want">Want to consume</option><option value="later">Saved for later</option><option value="consumed">Consumed</option></select></label>
       </div>
       <label>Notes<textarea name="notes" rows="8"></textarea></label>
       <p class="error" role="alert" hidden></p>

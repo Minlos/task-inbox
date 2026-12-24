@@ -1,6 +1,10 @@
 # Task Inbox
 
-Task Inbox is a local task manager for Work, Personal, Jira, and Codex Chats. Use it to keep a numbered priority list and link tasks back to the conversations where they started.
+Task Inbox is a local app for keeping track of what you need to do and what you want to come back to later. A Jira issue, a request in Slack, a commitment in a Codex chat, and a personal reminder can all live in one task list. Each task can link to its source, and one numbered list shows what comes first across Work, Personal, Jira, and Codex Chats.
+
+The Library keeps reading, watching, and reference links alongside the tasks. Save a course you want to take, an article you already read, or a browser tab you might need someday. These entries have their own statuses and stay out of the task priorities.
+
+Task Inbox runs on your computer. The regular features work without AI or a subscription.
 
 ## Run on your Mac
 
@@ -25,7 +29,7 @@ These features work without AI. **Capture with Codex** is optional and saves sug
 
 ## Save content
 
-Open **Library** to save books, articles, videos, podcasts, and courses. Use **Want to consume** for your backlog and **Consumed** for what you finished. A Library entry can have a link and notes.
+Open **Library** to save books, articles, videos, podcasts, and courses. Use **Want to consume** for your backlog, **Saved for later** for links you might need someday, and **Consumed** for what you finished. A Library entry can have a link and notes.
 
 ## Data and distribution
 

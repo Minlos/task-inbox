@@ -23,7 +23,7 @@ SOURCE_AREA = {'personal': 'personal', 'slack': 'work', 'jira': 'jira', 'docs': 
 ISSUE = re.compile(r'[A-Z][A-Z0-9_]*-\d+')
 CODEX_THREAD_LINK = re.compile(r'codex://threads/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', re.IGNORECASE)
 CONTENT_KINDS = ('article', 'book', 'video', 'podcast', 'course', 'other')
-CONTENT_STATES = ('want', 'consumed')
+CONTENT_STATES = ('want', 'later', 'consumed')
 CONTENT_FIELDS = ('title', 'url', 'kind', 'state', 'notes')
 
 

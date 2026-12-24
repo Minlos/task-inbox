@@ -2,8 +2,14 @@ const kinds = { article: 'Article', book: 'Book', video: 'Video', podcast: 'Podc
 const controls = [...document.querySelectorAll('[data-state]')];
 const form = $('#content-form');
 const dateFormatter = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'Asia/Dubai' });
+const emptyMessages = {
+  want: 'Save something you want to read, watch, or listen to.',
+  later: 'Keep links here for when you need them.',
+  consumed: 'Nothing marked as consumed yet.',
+};
 let items = [];
-let view = 'want';
+const requestedView = new URLSearchParams(location.search).get('view');
+let view = controls.some(control => control.dataset.state === requestedView) ? requestedView : 'want';
 let editing = null;
 
 function itemRow(item) {
@@ -43,7 +49,7 @@ function render() {
   $('#items').replaceChildren(...visible.map(itemRow));
   $('#items').hidden = !visible.length;
   $('#empty').hidden = !!visible.length;
-  $('#empty').textContent = view === 'want' ? 'Save something you want to read, watch, or listen to.' : 'Nothing marked as consumed yet.';
+  $('#empty').textContent = emptyMessages[view];
 }
 
 async function refresh() {
