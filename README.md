@@ -31,6 +31,8 @@ These features work without AI. **Capture with Codex** is optional and saves sug
 
 Open **Library** to save books, articles, videos, podcasts, and courses. Use **Want to consume** for your backlog, **Saved for later** for links you might need someday, and **Consumed** for what you finished. A Library entry can have a link and notes.
 
+When a saved link becomes something you need to do, choose **Move to tasks**. You can rename it and select a task context. The new task keeps the link and notes and appears in Inbox.
+
 ## Data and distribution
 
 Task Inbox listens only on this computer. It stores tasks and private source links in `data/inbox.sqlite3`. To distribute it, share the files tracked by Git or use `git archive` to make a source ZIP. Each recipient starts with an empty task list. Keep the `data/` folder private.

@@ -44,5 +44,14 @@
       <div class="actions"><button class="danger" id="delete" type="button">Delete</button><button type="button" id="cancel">Cancel</button><button type="submit" class="primary">Save</button></div>
     </form>
   </dialog>
+  <dialog id="move">
+    <form id="move-form">
+      <h2>Move to tasks</h2>
+      <label>Task title<input name="title" maxlength="400" required></label>
+      <label>Context<select name="area"><option value="personal">Personal</option><option value="work">Work</option><option value="jira">Jira</option><option value="chat">Codex Chats</option></select></label>
+      <p class="error" role="alert" hidden></p>
+      <div class="actions"><button type="button" id="cancel-move">Cancel</button><button type="submit" class="primary">Move to tasks</button></div>
+    </form>
+  </dialog>
 </body>
 </html>

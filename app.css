@@ -69,4 +69,5 @@ nav a,.rail-tools a { display:block; padding:8px 13px; border:1px solid transpar
 nav a[aria-current],nav a:hover,.rail-tools a:hover { background:var(--accent-paper); border-color:#d1dec9; color:var(--accent); }
 .library-toolbar { display:flex; flex-wrap:wrap; align-items:start; justify-content:space-between; gap:0 12px; margin-bottom:13px; }
 .library-row { grid-template-columns:minmax(0,1fr) auto; }
-.library-row > button { font-size:12px; }
+.library-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:5px; }
+.library-actions button { font-size:12px; }

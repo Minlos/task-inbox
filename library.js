@@ -1,6 +1,7 @@
 const kinds = { article: 'Article', book: 'Book', video: 'Video', podcast: 'Podcast', course: 'Course', other: 'Other' };
 const controls = [...document.querySelectorAll('[data-state]')];
 const form = $('#content-form');
+const moveForm = $('#move-form');
 const dateFormatter = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'Asia/Dubai' });
 const emptyMessages = {
   want: 'Save something you want to read, watch, or listen to.',
@@ -11,6 +12,7 @@ let items = [];
 const requestedView = new URLSearchParams(location.search).get('view');
 let view = controls.some(control => control.dataset.state === requestedView) ? requestedView : 'want';
 let editing = null;
+let moving = null;
 
 function itemRow(item) {
   const row = node('li', '', 'row library-row');
@@ -31,12 +33,14 @@ function itemRow(item) {
   }
   summary.append(meta);
   const consumed = item.state === 'consumed';
-  const action = button(consumed ? 'Move back' : 'Mark consumed', event => run(async () => {
+  const actions = node('div', '', 'library-actions');
+  if (item.state === 'later') actions.append(button('Move to tasks', () => move(item)));
+  actions.append(button(consumed ? 'Move back' : 'Mark consumed', event => run(async () => {
     await api(`/api/content/${item.id}`, { state: consumed ? 'want' : 'consumed' });
     await refresh();
     notice(consumed ? 'Moved to Want to consume.' : 'Marked as consumed.');
-  }, $('#notice'), event.currentTarget));
-  row.append(summary, action);
+  }, $('#notice'), event.currentTarget)));
+  row.append(summary, actions);
   return row;
 }
 
@@ -71,9 +75,31 @@ function edit(item) {
   $('#edit').showModal();
 }
 
+function move(item) {
+  moving = item;
+  moveForm.reset();
+  moveForm.elements.title.value = item.title;
+  notice('', moveForm.querySelector('.error'));
+  $('#move').showModal();
+}
+
 for (const control of controls) control.addEventListener('click', () => { view = control.dataset.state; render(); });
 $('#add').addEventListener('click', () => edit(null));
 $('#cancel').addEventListener('click', () => $('#edit').close());
+$('#cancel-move').addEventListener('click', () => $('#move').close());
+moveForm.addEventListener('submit', event => {
+  event.preventDefault();
+  run(async () => {
+    const data = Object.fromEntries(new FormData(moveForm));
+    await api(`/api/content/${moving.id}/task`, data);
+    $('#move').close();
+    await refresh();
+    notice('Moved to Inbox.');
+    const link = node('a', 'View task inbox');
+    link.href = `/?context=${encodeURIComponent(data.area)}`;
+    $('#notice').append(' ', link);
+  }, moveForm.querySelector('.error'), event.submitter);
+});
 form.addEventListener('submit', event => {
   event.preventDefault();
   run(async () => {

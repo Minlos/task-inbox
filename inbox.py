@@ -181,6 +181,25 @@ def save_content(db, data, item_id=None):
     return item_id
 
 
+def move_content_to_task(db, item_id, data):
+    db.execute('BEGIN IMMEDIATE')
+    item = db.execute('SELECT title,url,notes,state FROM content WHERE id=?', (item_id,)).fetchone()
+    if item is None:
+        raise ValueError('This Library item has already been moved or deleted.')
+    if item['state'] != 'later':
+        raise ValueError('Only items in Saved for later can be moved to tasks.')
+    task_id = add_task(db, {
+        'title': data.get('title', item['title']),
+        'area': data.get('area', 'personal'),
+        'url': item['url'],
+        'notes': item['notes'],
+        'source': 'personal',
+        'state': 'inbox',
+    })
+    db.execute('DELETE FROM content WHERE id=?', (item_id,))
+    return task_id
+
+
 class Handler(BaseHTTPRequestHandler):
     def respond(self, code, body, content_type='application/json; charset=utf-8'):
         payload = json.dumps(body).encode() if content_type.startswith('application/json') else body
@@ -239,6 +258,9 @@ class Handler(BaseHTTPRequestHandler):
     def mutate(self, db, data):
         if self.path == '/api/content':
             return {'id': save_content(db, data)}
+        move_path = re.fullmatch(r'/api/content/(\d+)/task', self.path)
+        if move_path:
+            return {'id': move_content_to_task(db, int(move_path.group(1)), data)}
         content_path = re.fullmatch(r'/api/content/(\d+)', self.path)
         if content_path:
             return {'id': save_content(db, data, int(content_path.group(1)))}
