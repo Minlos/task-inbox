@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
 DB = Path(os.environ.get('TASK_INBOX_DB', ROOT / 'data' / 'inbox.sqlite3'))
-FIELDS = ('title', 'source', 'url', 'due', 'state', 'notes', 'area')
+FIELDS = ('title', 'source', 'url', 'due', 'state', 'notes', 'area', 'today_group')
 STATES = ('inbox', 'today', 'waiting', 'done', 'review')
 SOURCES = ('personal', 'slack', 'jira', 'docs', 'chat')
 AREAS = ('work', 'personal', 'jira', 'chat')
@@ -37,10 +37,10 @@ def database():
             url TEXT NOT NULL, due TEXT NOT NULL, state TEXT NOT NULL, notes TEXT NOT NULL,
             jira_key TEXT, jira_status TEXT NOT NULL DEFAULT '',
             created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, area TEXT NOT NULL DEFAULT 'personal',
-            priority INTEGER, UNIQUE(jira_key)
+            priority INTEGER, today_group TEXT NOT NULL DEFAULT '', UNIQUE(jira_key)
         )''')
         columns = {row['name'] for row in db.execute('PRAGMA table_info(tasks)')}
-        if not {'area', 'priority'} <= columns:
+        if not {'area', 'priority', 'today_group'} <= columns:
             db.execute('BEGIN IMMEDIATE')
             columns = {row['name'] for row in db.execute('PRAGMA table_info(tasks)')}
             if 'area' not in columns:
@@ -48,6 +48,8 @@ def database():
                 db.execute("UPDATE tasks SET area = CASE source WHEN 'slack' THEN 'work' WHEN 'jira' THEN 'jira' ELSE 'personal' END")
             if 'priority' not in columns:
                 db.execute('ALTER TABLE tasks ADD COLUMN priority INTEGER')
+            if 'today_group' not in columns:
+                db.execute("ALTER TABLE tasks ADD COLUMN today_group TEXT NOT NULL DEFAULT ''")
             db.commit()
         db.execute('''CREATE TABLE IF NOT EXISTS content (
             id INTEGER PRIMARY KEY, title TEXT NOT NULL, url TEXT NOT NULL,
@@ -67,7 +69,7 @@ def clean_task(data):
         raise ValueError('Expected a task object.')
     if any(not isinstance(data.get(field, ''), str) for field in FIELDS):
         raise ValueError('Task fields must be text.')
-    title, source, url, due, state, notes, area = (data.get(field, '').strip() for field in FIELDS)
+    title, source, url, due, state, notes, area, today_group = (data.get(field, '').strip() for field in FIELDS)
     if not title or len(title) > 400:
         raise ValueError('Enter a task title of 1–400 characters.')
     if source not in SOURCES or state not in STATES:
@@ -75,6 +77,8 @@ def clean_task(data):
     area = area or SOURCE_AREA[source]
     if area not in AREAS:
         raise ValueError('Choose a valid context.')
+    if today_group not in ('', 'work', 'personal'):
+        raise ValueError('Choose Work or Personal for Today.')
     if source == 'slack' and not url:
         raise ValueError('Paste a Slack message link so you can return to the conversation.')
     if url and not CODEX_THREAD_LINK.fullmatch(url) and not valid_web_link(url):
@@ -85,7 +89,7 @@ def clean_task(data):
                 raise ValueError
         except ValueError:
             raise ValueError('Enter a valid due date in YYYY-MM-DD format.') from None
-    return title, source, url, due, state, notes, area
+    return title, source, url, due, state, notes, area, today_group if area == 'chat' else ''
 
 
 def add_task(db, data):
@@ -96,8 +100,8 @@ def add_task(db, data):
         existing = db.execute('SELECT id FROM tasks WHERE jira_key = ?', (jira_key,)).fetchone()
         if existing:
             return existing['id']
-    return db.execute('''INSERT INTO tasks (title,source,url,due,state,notes,area,jira_key)
-        VALUES (?,?,?,?,?,?,?,?)''', (*task, jira_key)).lastrowid
+    return db.execute('''INSERT INTO tasks (title,source,url,due,state,notes,area,today_group,jira_key)
+        VALUES (?,?,?,?,?,?,?,?,?)''', (*task, jira_key)).lastrowid
 
 
 def set_priority(db, task, requested):
@@ -290,7 +294,7 @@ class Handler(BaseHTTPRequestHandler):
         else:
             updated = {**dict(old), **data, 'source': old['source']}
             task = clean_task(updated)
-            db.execute('UPDATE tasks SET title=?,source=?,url=?,due=?,state=?,notes=?,area=? WHERE id=?', (*task, task_id))
+            db.execute('UPDATE tasks SET title=?,source=?,url=?,due=?,state=?,notes=?,area=?,today_group=? WHERE id=?', (*task, task_id))
             if 'priority_step' in data:
                 step = data['priority_step']
                 if type(step) is not int or step not in (-1, 1) or old['priority'] is None:

@@ -1,12 +1,13 @@
 const views = [...document.querySelectorAll('[data-view]')];
-const labels = { all: 'All open', priority: 'Priorities', inbox: 'Inbox', today: 'Today', waiting: 'Waiting', review: 'Review', done: 'Done' };
+const labels = { all: 'All open', inbox: 'Inbox', today: 'Today', waiting: 'Waiting', review: 'Review', done: 'Done' };
 const sources = { personal: 'Manual', slack: 'Slack', jira: 'Jira', docs: 'Google Docs', chat: 'Codex Chat' };
 const areas = { work: 'Work', personal: 'Personal', jira: 'Jira', chat: 'Codex Chats' };
 const contexts = [...document.querySelectorAll('[data-area]')];
 const dubai = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai', dateStyle: 'short' });
 let tasks = [];
-let view = 'all';
-const initialArea = new URLSearchParams(location.search).get('context');
+const initialParams = new URLSearchParams(location.search);
+let view = initialParams.get('view') === 'today' ? 'today' : 'all';
+const initialArea = view === 'today' ? '' : initialParams.get('context');
 let area = contexts.some(control => control.dataset.area === initialArea) ? initialArea : '';
 let editing = null;
 
@@ -22,26 +23,22 @@ async function refresh() {
 
 function inView(task, name) {
   if (name === 'all') return area === 'chat' || !['done', 'review'].includes(task.state);
-  if (name === 'priority') return task.priority != null;
   if (name === 'today') return task.state === 'today' || (task.state === 'inbox' && task.due && task.due <= localDate());
   return task.state === name;
 }
 
-function taskRow(task, rankedCount) {
+function todayGroup(task) {
+  if (task.area === 'chat') return task.today_group || 'work';
+  return task.area === 'personal' ? 'personal' : 'work';
+}
+
+function taskRow(task) {
   const row = node('li', '', `row ${task.state}`);
   const complete = task.state === 'done';
-  const ranked = task.priority != null;
   const check = button(complete ? '✓' : '', event => saveStatus(task, complete ? 'inbox' : 'done', event.currentTarget), 'check');
   check.setAttribute('aria-label', `${complete ? 'Reopen' : 'Complete'} ${task.title}`);
   const summary = node('div', '');
-  const headline = node('div', '', 'task-headline');
-  if (ranked) {
-    const rank = node('span', `#${task.priority}`, 'rank');
-    rank.setAttribute('aria-label', `Priority rank ${task.priority}`);
-    headline.append(rank);
-  }
-  headline.append(button(task.title, () => editTask(task), 'task-title'));
-  summary.append(headline);
+  summary.append(button(task.title, () => editTask(task), 'task-title'));
   const meta = node('div', '', 'meta');
   const sourceLabel = task.jira_key || sources[task.source];
   if (task.url) {
@@ -66,21 +63,13 @@ function taskRow(task, rankedCount) {
   summary.append(meta);
   row.append(check, summary);
   if (task.state === 'review') row.append(button('Accept', event => saveStatus(task, 'inbox', event.currentTarget), 'accept'));
-  if (ranked && view === 'priority') {
-    const order = node('div', '', 'order');
-    for (const [step, symbol, label] of [[-1, '↑', 'Move up'], [1, '↓', 'Move down']]) {
-      const move = button(symbol, event => savePriority(task, { priority_step: step }, event.currentTarget));
-      move.setAttribute('aria-label', `${label}: ${task.title}`);
-      move.title = label;
-      move.dataset.move = `${task.id}-${step}`;
-      move.disabled = step < 0 ? task.priority === 1 : task.priority === rankedCount;
-      order.append(move);
-    }
-    row.append(order);
-  } else if (!ranked && !complete && task.state !== 'review') {
-    const rank = button('Rank', event => savePriority(task, { priority: 'last' }, event.currentTarget), 'accept');
-    rank.setAttribute('aria-label', `Rank ${task.title}`);
-    row.append(rank);
+  if (task.state === 'inbox' && view !== 'today') {
+    const plan = button('Add to Today', event => {
+      if (task.area === 'chat') editTask({ ...task, state: 'today' });
+      else saveStatus(task, 'today', event.currentTarget);
+    }, 'accept');
+    plan.setAttribute('aria-label', `Add ${task.title} to Today`);
+    row.append(plan);
   }
   return row;
 }
@@ -89,7 +78,10 @@ function render() {
   const allLabel = area === 'chat' ? 'All chats' : labels.all;
   $('[data-view="all"] .view-label').textContent = allLabel;
   $('#heading').textContent = view === 'all' ? allLabel : labels[view];
-  const scoped = tasks.filter(task => !area || task.area === area);
+  const isToday = view === 'today';
+  $('#contexts').hidden = isToday;
+  $('#quick').elements.today_group.hidden = !isToday;
+  const scoped = tasks.filter(task => isToday || !area || task.area === area);
   for (const control of contexts) control.setAttribute('aria-pressed', String(control.dataset.area === area));
   for (const control of views) {
     const name = control.dataset.view;
@@ -100,38 +92,32 @@ function render() {
   const query = $('#search').value.trim().toLowerCase();
   const source = $('#source').value;
   const filtered = scoped.filter(task => inView(task, view) && (!source || task.source === source) &&
-    [task.title, task.jira_key, task.notes].join(' ').toLowerCase().includes(query))
-    .sort((left, right) => (left.priority ?? Infinity) - (right.priority ?? Infinity));
-  const rankedCount = tasks.filter(task => task.priority != null).length;
-  $('#tasks').replaceChildren(...filtered.map(task => taskRow(task, rankedCount)));
-  $('#tasks').hidden = !filtered.length;
-  $('#empty').hidden = !!filtered.length;
+    [task.title, task.jira_key, task.notes].join(' ').toLowerCase().includes(query));
+  $('#today-lists').hidden = !isToday;
+  if (isToday) {
+    for (const group of ['work', 'personal']) {
+      const items = filtered.filter(task => todayGroup(task) === group);
+      const list = $(`#today-${group}`);
+      list.replaceChildren(...items.map(taskRow));
+      list.hidden = !items.length;
+      $(`#today-${group}-empty`).hidden = !!items.length;
+      $(`#today-${group}-empty`).textContent = query || source ? 'No matching tasks.' : `No ${group} tasks planned.`;
+    }
+  } else {
+    $('#tasks').replaceChildren(...filtered.map(taskRow));
+  }
+  $('#tasks').hidden = isToday || !filtered.length;
+  $('#empty').hidden = isToday || !!filtered.length;
   $('#empty h2').textContent = query || source ? 'No matching tasks' : `Nothing in ${labels[view].toLowerCase()}`;
   $('#empty p').textContent = query || source ? 'Try a different search or source.' :
-    view === 'priority' ? 'Choose Rank on an open task to add it here.' :
-      view === 'all' || view === 'inbox' ? 'Add a personal task, capture a Slack message, or import Jira issues.' : '';
-}
-
-function savePriority(task, update, trigger) {
-  const move = trigger.dataset.move;
-  return run(async () => {
-    await api(`/api/tasks/${task.id}`, update);
-    await refresh();
-    const updated = tasks.find(item => item.id === task.id);
-    notice(`Priority #${updated.priority}.`);
-    if (move) {
-      const current = $(`[data-move="${move}"]`);
-      if (current && !current.disabled) current.focus();
-      else $(`[data-move="${task.id}-${-update.priority_step}"]`)?.focus();
-    }
-  }, $('#notice'), trigger);
+    view === 'all' || view === 'inbox' ? 'Add a personal task, capture a Slack message, or import Jira issues.' : '';
 }
 
 function saveStatus(task, state, trigger) {
   return run(async () => {
     await api(`/api/tasks/${task.id}`, { state });
     await refresh();
-    notice(`Moved to ${labels[state]}.`);
+    notice(state === 'today' ? `Added to Today · ${areas[todayGroup(task)]}.` : `Moved to ${labels[state]}.`);
   }, $('#notice'), trigger);
 }
 
@@ -143,19 +129,28 @@ function editTask(task) {
   $('#edit-heading').textContent = task.id ? 'Edit task' : `Capture ${sources[task.source]}`;
   form.elements.url.required = !task.id || task.source === 'slack';
   for (const name of ['title', 'url', 'due', 'state', 'notes', 'area']) form.elements[name].value = task[name] || '';
-  form.elements.priority.value = task.priority ?? '';
-  updatePriorityField();
+  form.elements.today_group.value = todayGroup(task);
+  updateTodayGroupField();
   $('#delete').hidden = !task.id;
   $('#edit').showModal();
 }
 
-function updatePriorityField() {
+function updateTodayGroupField() {
   const fields = $('#edit-form').elements;
-  fields.priority.disabled = ['done', 'review'].includes(fields.state.value);
+  const isChat = fields.area.value === 'chat';
+  $('#edit-today-group').hidden = !isChat;
+  fields.today_group.disabled = !isChat;
 }
 
 $('#date').textContent = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Dubai', dateStyle: 'full' }).format();
-for (const control of views) control.addEventListener('click', () => { view = control.dataset.view; render(); });
+for (const control of views) control.addEventListener('click', () => {
+  view = control.dataset.view;
+  if (view === 'today') {
+    area = '';
+    $('#source').value = '';
+  }
+  render();
+});
 for (const control of contexts) control.addEventListener('click', () => {
   area = control.dataset.area;
   if (area === 'chat') view = 'all';
@@ -164,7 +159,7 @@ for (const control of contexts) control.addEventListener('click', () => {
 });
 $('#search').addEventListener('input', render);
 $('#source').addEventListener('change', render);
-$('#edit-form').elements.state.addEventListener('change', updatePriorityField);
+$('#edit-form').elements.area.addEventListener('change', updateTodayGroupField);
 for (const close of document.querySelectorAll('[data-close]')) close.addEventListener('click', () => close.closest('dialog').close());
 $('#slack').addEventListener('click', () => editTask({ source: 'slack', area: 'work', state: 'inbox' }));
 $('#chat').addEventListener('click', () => editTask({ source: 'chat', area: 'chat', state: 'inbox' }));
@@ -186,8 +181,10 @@ $('#quick').addEventListener('submit', event => {
   event.preventDefault();
   run(async () => {
     const state = view === 'today' || view === 'waiting' ? view : 'inbox';
-    await api('/api/tasks', { title: event.target.elements.title.value, source: area === 'chat' ? 'chat' : 'personal', area: area || 'personal', state });
-    event.target.reset();
+    const fields = event.target.elements;
+    const taskArea = state === 'today' ? fields.today_group.value : area || 'personal';
+    await api('/api/tasks', { title: fields.title.value, source: taskArea === 'chat' ? 'chat' : 'personal', area: taskArea, state });
+    fields.title.value = '';
     view = state;
     $('#search').value = '';
     $('#source').value = '';
@@ -202,16 +199,12 @@ $('#edit-form').addEventListener('submit', event => {
   run(async () => {
     const path = task.id ? `/api/tasks/${task.id}` : '/api/tasks';
     const data = Object.fromEntries(new FormData(event.target));
-    if ('priority' in data) {
-      const priority = data.priority === '' ? null : Number(data.priority);
-      if (priority === (task.priority ?? null)) delete data.priority;
-      else data.priority = priority;
-    }
     await api(path, { ...data, source: task.source });
     $('#edit').close();
     if (!task.id) {
       view = data.state;
       if (area && area !== data.area) area = data.area;
+      if (view === 'today') area = '';
       $('#search').value = '';
       $('#source').value = '';
     }

@@ -13,9 +13,8 @@
     <a class="brand" href="/">Task Inbox<span>.</span></a>
     <nav aria-label="Task views">
       <button data-view="all" aria-current="page"><span class="view-label">All open</span> <span class="count"></span></button>
-      <button data-view="priority">Priorities <span></span></button>
-      <button data-view="inbox">Inbox <span></span></button>
       <button data-view="today">Today <span></span></button>
+      <button data-view="inbox">Inbox <span></span></button>
       <button data-view="waiting">Waiting <span></span></button>
       <button data-view="review">Review <span></span></button>
       <button data-view="done">Done <span></span></button>
@@ -28,7 +27,7 @@
   </aside>
   <main>
     <header><p id="date"></p><h1 id="heading">All open</h1></header>
-    <nav class="contexts" aria-label="Task contexts">
+    <nav class="contexts" id="contexts" aria-label="Task contexts">
       <button data-area="" aria-pressed="true">All contexts</button>
       <button data-area="work" aria-pressed="false">Work</button>
       <button data-area="personal" aria-pressed="false">Personal</button>
@@ -37,6 +36,7 @@
     </nav>
     <form id="quick" aria-label="Quick add task">
       <input name="title" placeholder="What needs doing?" maxlength="400" aria-label="Task title" required>
+      <select name="today_group" aria-label="Today list" hidden><option value="work">Work</option><option value="personal">Personal</option></select>
       <button class="primary" type="submit">Add task</button>
     </form>
     <div class="toolbar">
@@ -50,6 +50,18 @@
     </div>
     <p id="notice" role="status" hidden></p>
     <ul class="tasks" id="tasks" aria-label="Tasks"></ul>
+    <div id="today-lists" hidden>
+      <section class="today-list" aria-labelledby="today-work-heading">
+        <h2 id="today-work-heading">Work</h2>
+        <ul class="tasks" id="today-work"></ul>
+        <p class="empty" id="today-work-empty">No work tasks planned.</p>
+      </section>
+      <section class="today-list" aria-labelledby="today-personal-heading">
+        <h2 id="today-personal-heading">Personal</h2>
+        <ul class="tasks" id="today-personal"></ul>
+        <p class="empty" id="today-personal-empty">No personal tasks planned.</p>
+      </section>
+    </div>
     <div class="empty" id="empty" hidden><h2></h2><p></p></div>
   </main>
   <dialog id="edit">
@@ -62,8 +74,7 @@
         <label>Status<select name="state"><option value="inbox">Inbox</option><option value="today">Today</option><option value="waiting">Waiting</option><option value="review">Review</option><option value="done">Done</option></select></label>
       </div>
       <label>Context<select name="area"><option value="work">Work</option><option value="personal">Personal</option><option value="jira">Jira</option><option value="chat">Codex Chats</option></select></label>
-      <label>Priority rank<input name="priority" type="number" min="1" step="1" placeholder="Unranked" aria-describedby="rank-help"></label>
-      <p class="field-help" id="rank-help">1 is highest. Leave blank for an unranked task.</p>
+      <label id="edit-today-group" hidden>Today list<select name="today_group"><option value="work">Work</option><option value="personal">Personal</option></select></label>
       <label>Notes<textarea name="notes" rows="3"></textarea></label>
       <p class="error" role="alert" hidden></p>
       <div class="actions"><button class="danger" id="delete" type="button">Delete</button><button type="button" data-close>Cancel</button><button class="primary" type="submit">Save task</button></div>

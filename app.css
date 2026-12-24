@@ -58,12 +58,9 @@ dialog label { display:grid; gap:5px; margin:11px 0; font-size:13px; font-weight
 .contexts { display:flex; flex-wrap:wrap; gap:5px; margin:0 0 12px; }
 .contexts button { border-color:var(--line); font-size:13px; }
 .contexts button[aria-pressed="true"] { background:var(--accent-paper); border-color:#a5b29d; color:var(--accent); }
-.task-headline { display:flex; align-items:baseline; gap:7px; }
-.rank { flex:none; color:var(--accent); font:600 12px Menlo,monospace; }
-.order { display:flex; gap:4px; }
-.order button { padding:3px 8px; }
-.order button:disabled { cursor:default; opacity:.35; }
-.field-help { font-size:12px; }
+.today-list + .today-list { margin-top:28px; }
+.today-list h2 { margin-bottom:8px; }
+.today-list .empty { color:var(--muted); margin:0; padding:16px 0; }
 nav a,.rail-tools a { display:block; padding:8px 13px; border:1px solid transparent; border-radius:6px; color:inherit; font-weight:600; text-decoration:none; }
 .rail-tools a { color:var(--muted); font-size:13px; }
 nav a[aria-current],nav a:hover,.rail-tools a:hover { background:var(--accent-paper); border-color:#d1dec9; color:var(--accent); }
